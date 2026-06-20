@@ -1,5 +1,4 @@
 import { mockNutritionDB, syncFromCloud, addIngredient } from './mockDatabase.js';
-import { isCloudEnabled, saveToCloud, loadFromCloud } from './cloudStorage.js';
 import { searchSwedishFood, getFoodNutrition, searchSwedishStoreProducts } from './swedishFoodAPI.js';
 import { searchFatSecretFood, getFatSecretFoodDetails, isFatSecretConfigured } from './fatSecretAPI.js';
 
@@ -9,6 +8,252 @@ console.log(mockNutritionDB);
 // 🇸🇪 Swedish Food API Search Integration
 let apiSelectedFood = null;
 let currentSearchSource = "stores"; // "stores" (Open Food Facts), "fatsecret", or "livsmedelsverket"
+let savedMealRecipes = [];
+let editingMealId = null;
+let editingMealOriginalDate = null;
+let editingMealOriginalUsername = "anonymous";
+
+function formatDateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getTodayStr() {
+  return formatDateInputValue(new Date());
+}
+
+function buildLocalDateTimeString(dateStr) {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
+  return `${dateStr}T${hours}:${minutes}:${seconds}`;
+}
+
+function resolveInitialTrackerDate() {
+  const params = new URLSearchParams(window.location.search);
+  const urlDate = params.get("date");
+  const storedDate = sessionStorage.getItem("trackerTargetDate");
+  if (storedDate) {
+    sessionStorage.removeItem("trackerTargetDate");
+  }
+  return urlDate || storedDate || getTodayStr();
+}
+
+function setTrackerDateInput(dateStr) {
+  const trackerDateInput = document.getElementById("trackerMealDate");
+  if (trackerDateInput) {
+    trackerDateInput.value = dateStr || getTodayStr();
+  }
+}
+
+function resetSaveButtonLabel() {
+  const saveMealBtn = document.getElementById("saveMealBtn");
+  if (saveMealBtn) {
+    saveMealBtn.textContent = "💾 Save Meal to History";
+  }
+}
+
+function setEditMode(meal) {
+  editingMealId = meal.id;
+  editingMealOriginalDate = meal.date;
+  editingMealOriginalUsername = meal.username || "anonymous";
+
+  const notice = document.getElementById("mealEditNotice");
+  const noticeText = document.getElementById("mealEditNoticeText");
+  const saveMealBtn = document.getElementById("saveMealBtn");
+
+  if (notice) notice.style.display = "flex";
+  if (noticeText) noticeText.textContent = `You are editing \"${meal.name}\" from your meal history.`;
+  if (saveMealBtn) saveMealBtn.textContent = "💾 Update Saved Meal";
+}
+
+function clearEditMode(removeStoredEdit = true) {
+  editingMealId = null;
+  editingMealOriginalDate = null;
+  editingMealOriginalUsername = "anonymous";
+
+  const notice = document.getElementById("mealEditNotice");
+  if (notice) notice.style.display = "none";
+
+  if (removeStoredEdit) {
+    sessionStorage.removeItem("editMeal");
+  }
+  resetSaveButtonLabel();
+}
+
+function ensureIngredientDataFromMealItems(items) {
+  items.forEach(item => {
+    const name = item.name.toLowerCase();
+    if (!mockNutritionDB[name] && item.amount > 0) {
+      const factor = 100 / item.amount;
+      mockNutritionDB[name] = {
+        calories: +(item.calories * factor).toFixed(2),
+        protein: +(item.protein * factor).toFixed(2),
+        fat: +(item.fat * factor).toFixed(2),
+        carbs: +(item.carbs * factor).toFixed(2),
+        fiber: +((item.fiber || 0) * factor).toFixed(2),
+      };
+    }
+  });
+}
+
+function loadMealIntoEditor(meal, options = {}) {
+  if (!meal?.items || meal.items.length === 0) return false;
+
+  const { requestedPortions = 1, targetDate = null, editMode = false } = options;
+  if (mealItems.length > 0) {
+    const shouldReplace = confirm("Replace the current meal in the editor with this one?");
+    if (!shouldReplace) return false;
+  }
+
+  ensureIngredientDataFromMealItems(meal.items);
+
+  mealItems = meal.items.map(item => ({
+    name: item.name.toLowerCase(),
+    amount: item.amount,
+    calories: item.calories,
+    protein: item.protein,
+    fat: item.fat,
+    carbs: item.carbs,
+    fiber: item.fiber || 0,
+  }));
+
+  const mealNameInput = document.getElementById("mealName");
+  const cleanName = (meal.name || "").replace(/ \(x\d+\)$/, "");
+  if (mealNameInput) mealNameInput.value = cleanName;
+
+  const mealServingsInput = document.getElementById("mealServings");
+  if (mealServingsInput) mealServingsInput.value = meal.servings || 1;
+
+  const trackerServingsInput = document.getElementById("trackerServings");
+  if (trackerServingsInput) trackerServingsInput.value = requestedPortions;
+
+  setTrackerDateInput(targetDate || getTodayStr());
+
+  renderIngredientList("", false);
+  displayMeal();
+
+  if (editMode) {
+    setEditMode(meal);
+  } else {
+    clearEditMode();
+  }
+
+  return true;
+}
+
+async function refreshSavedMealRecipes() {
+  const history = await getMealHistory();
+  savedMealRecipes = history
+    .filter((meal) => !meal.addedToTracker)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+function renderSavedMealSearchResults(query = "") {
+  const resultsDiv = document.getElementById("savedMealSearchResults");
+  if (!resultsDiv) return;
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const matches = (normalizedQuery
+    ? savedMealRecipes.filter((meal) => meal.name.toLowerCase().includes(normalizedQuery))
+    : savedMealRecipes).slice(0, 8);
+
+  if (matches.length === 0) {
+    resultsDiv.innerHTML = '<div class="ingredient-option disabled">No saved meals found</div>';
+    resultsDiv.style.display = "block";
+    return;
+  }
+
+  resultsDiv.innerHTML = matches.map((meal) => {
+    const totalWeight = (meal.items || []).reduce((sum, item) => sum + (item.amount || 0), 0);
+    return `
+      <div class="ingredient-option" data-id="${meal.id}">
+        <strong>${meal.name}</strong><br />
+        <small>${new Date(meal.date).toLocaleDateString()} · ${totalWeight.toFixed(0)}g total${meal.servings > 1 ? ` · ${meal.servings} servings` : ""}</small>
+      </div>
+    `;
+  }).join("");
+
+  resultsDiv.style.display = "block";
+  resultsDiv.querySelectorAll(".ingredient-option:not(.disabled)").forEach((option) => {
+    option.addEventListener("click", () => {
+      const mealId = parseInt(option.getAttribute("data-id"));
+      const selectedMeal = savedMealRecipes.find((meal) => meal.id === mealId);
+      if (!selectedMeal) return;
+
+      const searchInput = document.getElementById("savedMealSearch");
+      if (searchInput) searchInput.value = selectedMeal.name;
+      resultsDiv.style.display = "none";
+      loadMealIntoEditor(selectedMeal, {
+        requestedPortions: 1,
+        targetDate: document.getElementById("trackerMealDate")?.value || resolveInitialTrackerDate(),
+        editMode: false,
+      });
+    });
+  });
+}
+
+async function initSavedMealSearch() {
+  const searchInput = document.getElementById("savedMealSearch");
+  const resultsDiv = document.getElementById("savedMealSearchResults");
+  if (!searchInput || !resultsDiv) return;
+
+  await refreshSavedMealRecipes();
+
+  let debounceTimer = null;
+  searchInput.addEventListener("input", function () {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => renderSavedMealSearchResults(this.value), 150);
+  });
+
+  searchInput.addEventListener("focus", function () {
+    renderSavedMealSearchResults(this.value);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!searchInput.parentElement.contains(event.target)) {
+      resultsDiv.style.display = "none";
+    }
+  });
+}
+
+function loadMealFromSession() {
+  const editMealRaw = sessionStorage.getItem("editMeal");
+  if (editMealRaw) {
+    try {
+      const editMeal = JSON.parse(editMealRaw);
+      loadMealIntoEditor(editMeal, {
+        requestedPortions: editMeal.servingsEaten || 1,
+        targetDate: document.getElementById("trackerMealDate")?.value || getTodayStr(),
+        editMode: true,
+      });
+      sessionStorage.removeItem("editMeal");
+      return;
+    } catch (error) {
+      console.error("Failed to load meal for editing:", error);
+      sessionStorage.removeItem("editMeal");
+    }
+  }
+
+  const reusedMealRaw = sessionStorage.getItem("reuseMeal");
+  if (!reusedMealRaw) return;
+  sessionStorage.removeItem("reuseMeal");
+
+  try {
+    const meal = JSON.parse(reusedMealRaw);
+    loadMealIntoEditor(meal, {
+      requestedPortions: meal._requestedPortions || 1,
+      targetDate: meal._targetDate || document.getElementById("trackerMealDate")?.value || getTodayStr(),
+      editMode: false,
+    });
+    console.log(`♻️ Reused meal \"${meal.name}\" loaded with ${meal.items.length} items`);
+  } catch (error) {
+    console.error("Failed to load reused meal:", error);
+  }
+}
 
 function initAPISearch() {
   const searchInput = document.getElementById("apiSearch");
@@ -326,10 +571,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     await waitForFirebase();
   }
   await syncFromCloud();
+  setTrackerDateInput(resolveInitialTrackerDate());
   populateIngredientDropdown();
   initAPISearch();
   initInlineIngredientForm();
-  loadReusedMeal();
+  await initSavedMealSearch();
+  loadMealFromSession();
+
+  const cancelEditBtn = document.getElementById("cancelMealEditBtn");
+  if (cancelEditBtn) {
+    cancelEditBtn.addEventListener("click", () => {
+      clearEditMode();
+    });
+  }
 
   // Unit selector change — show conversion hint and update placeholder
   const unitSelect = document.getElementById("amountUnit");
@@ -599,23 +853,37 @@ function deleteMealItem(name) {
 
 // ✏️ Function to edit a meal item's amount
 function editMealItem(name, newAmount) {
-  mealItems = mealItems.map((item) => {
-    if (item.name === name) {
-      const ingredientData = mockNutritionDB[name];
-      const factor = newAmount / 100;
-      return {
-        ...item,
-        amount: newAmount,
-        calories: +(ingredientData.calories * factor).toFixed(1),
-        protein: +(ingredientData.protein * factor).toFixed(1),
-        fat: +(ingredientData.fat * factor).toFixed(1),
-        carbs: +(ingredientData.carbs * factor).toFixed(1),
-        fiber: +((ingredientData.fiber || 0) * factor).toFixed(1),
-      };
-    }
-    return item;
-  });
+  const ingredientData = mockNutritionDB[name];
+  if (!ingredientData) {
+    alert("Ingredient data is missing for this item.");
+    return;
+  }
+
+  const factor = newAmount / 100;
+  const updatedItem = {
+    name,
+    amount: newAmount,
+    calories: +(ingredientData.calories * factor).toFixed(1),
+    protein: +(ingredientData.protein * factor).toFixed(1),
+    fat: +(ingredientData.fat * factor).toFixed(1),
+    carbs: +(ingredientData.carbs * factor).toFixed(1),
+    fiber: +((ingredientData.fiber || 0) * factor).toFixed(1),
+  };
+
+  mealItems = mealItems.filter((item) => item.name !== name);
+  mealItems.push(updatedItem);
   displayMeal();
+}
+
+function calculateMealTotals(items) {
+  return items.reduce((acc, item) => {
+    acc.calories += item.calories;
+    acc.protein += item.protein;
+    acc.fat += item.fat;
+    acc.carbs += item.carbs;
+    acc.fiber += (item.fiber || 0);
+    return acc;
+  }, { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 });
 }
 
 // 💾 Meal history — Firebase only
@@ -648,15 +916,7 @@ document.getElementById("saveMealBtn").addEventListener("click", async function 
   const servingsInput = document.getElementById("mealServings");
   const servings = Math.max(1, parseInt(servingsInput.value) || 1);
 
-  // Calculate totals
-  const totals = mealItems.reduce((acc, item) => {
-    acc.calories += item.calories;
-    acc.protein += item.protein;
-    acc.fat += item.fat;
-    acc.carbs += item.carbs;
-    acc.fiber += (item.fiber || 0);
-    return acc;
-  }, { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 });
+  const totals = calculateMealTotals(mealItems);
 
   // Calculate per-serving totals
   const perServing = {
@@ -668,31 +928,45 @@ document.getElementById("saveMealBtn").addEventListener("click", async function 
   };
 
   const savedMeal = {
-    id: Date.now(),
-    username: "anonymous",
+    id: editingMealId || Date.now(),
+    username: editingMealOriginalUsername || getActiveUserFromCookie() || "anonymous",
     name: mealName,
     servings: servings,
-    date: new Date().toISOString(),
+    date: editingMealOriginalDate || buildLocalDateTimeString(getTodayStr()),
     items: [...mealItems],
     totals: totals,
     perServing: perServing,
+    updatedAt: buildLocalDateTimeString(getTodayStr()),
   };
 
   const history = await getMealHistory();
-  history.unshift(savedMeal); // newest first
+  if (editingMealId) {
+    const existingIndex = history.findIndex((meal) => meal.id === editingMealId);
+    if (existingIndex >= 0) {
+      history[existingIndex] = { ...history[existingIndex], ...savedMeal, addedToTracker: false };
+    } else {
+      history.unshift({ ...savedMeal, addedToTracker: false });
+    }
+  } else {
+    history.unshift({ ...savedMeal, addedToTracker: false });
+  }
   await saveMealHistory(history);
+  await refreshSavedMealRecipes();
 
-  alert(`Meal "${mealName}" saved to database!`);
-  mealNameInput.value = "";
+  const wasEditing = Boolean(editingMealId);
+  alert(wasEditing ? `Meal "${mealName}" updated in history!` : `Meal "${mealName}" saved to database!`);
+  clearEditMode();
+  mealNameInput.value = mealName;
 
   // Optionally clear current meal
-  if (confirm("Clear current meal?")) {
+  if (!wasEditing && confirm("Clear current meal?")) {
     mealItems = [];
     displayMeal();
+    mealNameInput.value = "";
   }
 });
 
-// 📅 Add to Today's Tracker — requires login
+// 📅 Add to Tracker — requires login
 document.getElementById("addToTrackerBtn").addEventListener("click", async function () {
   if (mealItems.length === 0) {
     alert("No items in the current meal. Add ingredients first.");
@@ -716,15 +990,10 @@ document.getElementById("addToTrackerBtn").addEventListener("click", async funct
   const trackerServingsInput = document.getElementById("trackerServings");
   const servingsEaten = Math.max(1, parseInt(trackerServingsInput.value) || 1);
 
-  // Calculate totals for the full recipe
-  const totals = mealItems.reduce((acc, item) => {
-    acc.calories += item.calories;
-    acc.protein += item.protein;
-    acc.fat += item.fat;
-    acc.carbs += item.carbs;
-    acc.fiber += (item.fiber || 0);
-    return acc;
-  }, { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0 });
+  const trackerDateInput = document.getElementById("trackerMealDate");
+  const selectedTrackerDate = trackerDateInput?.value || getTodayStr();
+
+  const totals = calculateMealTotals(mealItems);
 
   // Per serving
   const perServing = {
@@ -742,7 +1011,7 @@ document.getElementById("addToTrackerBtn").addEventListener("click", async funct
     name: mealName + (servingsEaten > 1 ? ` (x${servingsEaten})` : ""),
     servings: totalServings,
     servingsEaten: servingsEaten,
-    date: new Date().toISOString(),
+    date: buildLocalDateTimeString(selectedTrackerDate),
     items: [...mealItems],
     totals: {
       calories: +(perServing.calories * servingsEaten).toFixed(1),
@@ -759,7 +1028,7 @@ document.getElementById("addToTrackerBtn").addEventListener("click", async funct
   history.unshift(trackerEntry);
   await saveMealHistory(history);
 
-  alert(`✅ "${mealName}" (${servingsEaten} serving${servingsEaten > 1 ? 's' : ''}) added to today's tracker!\n\nView your daily progress on the Daily Tracker page.`);
+  alert(`✅ "${mealName}" (${servingsEaten} serving${servingsEaten > 1 ? 's' : ''}) added to ${selectedTrackerDate}!\n\nView your daily progress on the Daily Tracker page.`);
 });
 
 // Helper: get active user from cookie
@@ -811,63 +1080,4 @@ function initInlineIngredientForm() {
   });
 }
 
-// ♻️ Load a reused meal from session storage (set by meal history page)
-function loadReusedMeal() {
-  const data = sessionStorage.getItem("reuseMeal");
-  if (!data) return;
-  sessionStorage.removeItem("reuseMeal");
-
-  try {
-    const meal = JSON.parse(data);
-    if (!meal.items || meal.items.length === 0) return;
-
-    // Add each item's nutrition data to mockDB so editing works
-    meal.items.forEach(item => {
-      const name = item.name.toLowerCase();
-      if (!mockNutritionDB[name] && item.amount > 0) {
-        const factor = 100 / item.amount;
-        mockNutritionDB[name] = {
-          calories: +(item.calories * factor).toFixed(2),
-          protein: +(item.protein * factor).toFixed(2),
-          fat: +(item.fat * factor).toFixed(2),
-          carbs: +(item.carbs * factor).toFixed(2),
-          fiber: +((item.fiber || 0) * factor).toFixed(2),
-        };
-      }
-    });
-
-    // Load items into current meal
-    mealItems = meal.items.map(item => ({
-      name: item.name.toLowerCase(),
-      amount: item.amount,
-      calories: item.calories,
-      protein: item.protein,
-      fat: item.fat,
-      carbs: item.carbs,
-      fiber: item.fiber || 0,
-    }));
-
-    // Set meal name (strip old portion suffix like "(x2)")
-    const mealNameInput = document.getElementById("mealName");
-    const cleanName = (meal.name || "").replace(/ \(x\d+\)$/, "");
-    if (mealNameInput) mealNameInput.value = cleanName;
-
-    // Set total servings (the recipe makes this many portions)
-    const mealServingsInput = document.getElementById("mealServings");
-    if (mealServingsInput) mealServingsInput.value = meal.servings || 1;
-
-    // Set tracker servings (how many portions to eat)
-    const requestedPortions = meal._requestedPortions || 1;
-    const trackerServingsInput = document.getElementById("trackerServings");
-    if (trackerServingsInput) trackerServingsInput.value = requestedPortions;
-
-    // Refresh ingredient dropdown and display
-    renderIngredientList("", false);
-    displayMeal();
-
-    console.log(`♻️ Reused meal "${cleanName}" loaded with ${mealItems.length} items (${requestedPortions} portion${requestedPortions > 1 ? 's' : ''} of ${meal.servings || 1})`);
-  } catch (e) {
-    console.error("Failed to load reused meal:", e);
-  }
-}
 

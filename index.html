@@ -176,7 +176,7 @@
       </div>
       <p style="margin-bottom:15px;" data-i18n="home.adminDesc">Manage all registered accounts.</p>
       <div id="adminStats" style="display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap;"></div>
-      <input type="text" id="adminSearchInput" placeholder="🔍 Search by username or email..." style="width:100%; padding:10px; border-radius:8px; border:1px solid #ddd; margin-bottom:15px;" />
+      <input type="text" id="adminSearchInput" data-i18n-placeholder="admin.search" placeholder="🔍 Search by username or email..." style="width:100%; padding:10px; border-radius:8px; border:1px solid #ddd; margin-bottom:15px;" />
       <div id="adminAccountList"></div>
     </section>
 
@@ -218,19 +218,19 @@
 
     <!-- Download Android APK Section -->
     <section class="intro apk-download-section">
-      <h2>📱 Get the Android App</h2>
-      <p>Take CalorieCounter on the go with our native Android app.</p>
+      <h2 data-i18n="apk.title">📱 Get the Android App</h2>
+      <p data-i18n="apk.desc">Take CalorieCounter on the go with our native Android app.</p>
       <a href="https://github.com/JavaByMohamed/calorieCounterAndroid/releases/latest/download/app-release.apk"
-         class="apk-download-btn" id="apkDownloadBtn">
+         class="apk-download-btn" id="apkDownloadBtn" data-i18n="apk.downloadBtn">
         ⬇️ Download Android APK
       </a>
       <p class="apk-fallback">
-        <a href="https://github.com/JavaByMohamed/calorieCounterAndroid/releases" target="_blank" rel="noopener">
+        <a href="https://github.com/JavaByMohamed/calorieCounterAndroid/releases" target="_blank" rel="noopener" data-i18n="apk.viewReleases">
           View all releases on GitHub
         </a>
       </p>
-      <p class="apk-note">⚠️ Android only. You may need to allow installs from unknown sources.</p>
-      <p class="apk-hint" id="apkNonAndroidHint" style="display:none;">
+      <p class="apk-note" data-i18n="apk.warning">⚠️ Android only. You may need to allow installs from unknown sources.</p>
+      <p class="apk-hint" id="apkNonAndroidHint" style="display:none;" data-i18n="apk.hint">
         ℹ️ APK is for Android devices. You can still download it to transfer to your phone.
       </p>
     </section>

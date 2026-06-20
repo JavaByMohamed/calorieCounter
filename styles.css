@@ -266,6 +266,14 @@ footer {
   box-shadow: 0 4px 12px rgba(231, 76, 60, 0.35);
 }
 
+.meal-summary .edit-amount {
+  min-width: 110px;
+  width: 110px;
+  padding: 10px 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
 /* Manage Ingredients Section */
 .manage-ingredients {
   background: white;
@@ -956,6 +964,35 @@ footer {
   margin-bottom: 15px;
 }
 
+.saved-meal-search-section {
+  margin-bottom: 20px;
+  padding: 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fffb, #eefaf4);
+  border: 1px solid #d8f1df;
+}
+
+.saved-meal-search-section h4 {
+  color: #27ae60;
+  margin-bottom: 8px;
+}
+
+.edit-meal-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff8e1, #fff3cd);
+  border: 1px solid #ffe082;
+}
+
+.edit-meal-notice p {
+  margin: 4px 0 0;
+}
+
 .save-meal-section a {
   color: #27ae60;
   text-decoration: none;
@@ -1125,6 +1162,43 @@ footer {
   margin-bottom: 15px;
 }
 
+.tracker-quick-add {
+  margin-bottom: 20px;
+  padding: 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f7fbff, #edf7ff);
+  border: 1px solid #d8ebff;
+}
+
+.tracker-quick-add h4 {
+  color: #27ae60;
+  margin-bottom: 6px;
+}
+
+.tracker-quick-add-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tracker-quick-add-name {
+  grid-column: span 2;
+}
+
+.quick-entry-card {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f8fbff, #ffffff);
+  border: 1px dashed #b8d7ff;
+}
+
+.quick-entry-card p {
+  margin: 0;
+  text-align: left;
+}
+
 .user-select-row {
   display: flex;
   align-items: flex-end;
@@ -1246,6 +1320,10 @@ footer {
 @media (max-width: 600px) {
   .tracker-grid {
     grid-template-columns: 1fr;
+  }
+
+  .tracker-quick-add-name {
+    grid-column: span 1;
   }
 }
 
@@ -1378,6 +1456,48 @@ footer {
 .day-history-section h4 {
   color: #27ae60;
   margin-bottom: 10px;
+}
+
+.weekly-goal-card {
+  background: linear-gradient(135deg, #f5fbf7, #edf8ff);
+  border: 1px solid #d9ece0;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.weekly-goal-header {
+  font-size: 12px;
+  color: #4f6b5b;
+  margin-bottom: 6px;
+}
+
+.weekly-goal-values {
+  color: #2c3e50;
+  margin-bottom: 8px;
+}
+
+.weekly-goal-bar-bg {
+  height: 10px;
+  border-radius: 999px;
+  background: #e4e8ec;
+  overflow: hidden;
+}
+
+.weekly-goal-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #27ae60, #2ecc71);
+  border-radius: 999px;
+}
+
+.weekly-goal-bar-fill.over {
+  background: linear-gradient(90deg, #e67e22, #e74c3c);
+}
+
+.weekly-goal-text {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #2c3e50;
 }
 
 .week-grid {
@@ -1955,6 +2075,11 @@ table {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+  }
+
+  .edit-meal-notice {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   /* User select row */

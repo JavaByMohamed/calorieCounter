@@ -65,7 +65,42 @@
         <button id="todayBtn" data-i18n="tracker.today">Today</button>
         <button id="prevDayBtn" data-i18n="tracker.prev">◀ Prev</button>
         <button id="nextDayBtn" data-i18n="tracker.next">Next ▶</button>
+        <button id="addMealViewBtn" type="button" data-i18n="tracker.addMealForDay">➕ Add meal for this day</button>
       </div>
+
+      <section class="tracker-quick-add">
+        <h4 data-i18n="tracker.quickAdd">⚡ Quick Add Calories</h4>
+        <p><small data-i18n="tracker.quickAddDesc">Log calories directly for the selected day without specifying ingredients.</small></p>
+        <form id="quickTrackerEntryForm">
+          <div class="tracker-quick-add-grid">
+            <div class="form-group tracker-quick-add-name">
+              <label for="quickEntryName" data-i18n="tracker.entryName">Entry name</label>
+              <input type="text" id="quickEntryName" placeholder="e.g. Coffee with milk, Snack, Restaurant meal" required />
+            </div>
+            <div class="form-group">
+              <label for="quickEntryCalories">Calories (kcal)</label>
+              <input type="number" id="quickEntryCalories" min="0" step="0.1" placeholder="e.g. 250" required />
+            </div>
+            <div class="form-group">
+              <label for="quickEntryProtein">Protein (g)</label>
+              <input type="number" id="quickEntryProtein" min="0" step="0.1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="quickEntryFat">Fat (g)</label>
+              <input type="number" id="quickEntryFat" min="0" step="0.1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="quickEntryCarbs">Carbs (g)</label>
+              <input type="number" id="quickEntryCarbs" min="0" step="0.1" value="0" />
+            </div>
+            <div class="form-group">
+              <label for="quickEntryFiber">Fiber (g)</label>
+              <input type="number" id="quickEntryFiber" min="0" step="0.1" value="0" />
+            </div>
+          </div>
+          <button type="submit">💾 Add quick entry to selected day</button>
+        </form>
+      </section>
 
       <!-- Donut Chart + Macro Progress -->
       <div class="tracker-grid">
@@ -92,7 +127,8 @@
 
       <!-- Recent Days Summary -->
       <div class="day-history-section">
-        <h4 data-i18n="tracker.last7Days">📆 Last 7 Days Overview</h4>
+        <h4>📆 Current Week (Monday-Sunday)</h4>
+        <div id="weeklyBmrSummary"></div>
         <div id="weekSummary"></div>
       </div>
     </section>

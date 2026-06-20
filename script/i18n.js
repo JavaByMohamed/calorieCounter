@@ -298,11 +298,48 @@ const translations = {
     "workout.finishSession": "✅ Finish & Log Workout",
     "workout.cancelSession": "✕ Cancel Session",
 
-    // Language selector
-    "lang.label": "🌐",
-  },
+     // APK Download section
+     "apk.title": "📱 Get the Android App",
+     "apk.desc": "Take CalorieCounter on the go with our native Android app.",
+     "apk.downloadBtn": "⬇️ Download Android APK",
+     "apk.viewReleases": "View all releases on GitHub",
+     "apk.warning": "⚠️ Android only. You may need to allow installs from unknown sources.",
+     "apk.hint": "ℹ️ APK is for Android devices. You can still download it to transfer to your phone.",
 
-  sv: {
+     // Admin section
+     "admin.search": "🔍 Search by username or email...",
+
+     // Meal history section
+     "meal.savedMealSearch": "📚 Find from Meal History",
+     "meal.savedMealSearchDesc": "Search your saved meals here and load them directly into this view.",
+     "meal.searchSavedMeals": "Search saved meals",
+     "meal.searchMealHistory": "Search meal history...",
+
+     // Meal form
+     "meal.grams": "grams",
+     "meal.unit": "Unit",
+     "meal.editingMeal": "✏️ Editing saved meal",
+     "meal.editingMealDesc": "You are updating a meal from history.",
+     "meal.cancelEdit": "Cancel edit",
+     "meal.trackerDate": "Tracker date",
+     "meal.addMealAnyDay": "Log this meal for any day. This will save it to your daily intake tracker. Requires login.",
+
+     // Daily Tracker
+     "tracker.quickAdd": "⚡ Quick Add Calories",
+     "tracker.quickAddDesc": "Log calories directly for the selected day without specifying ingredients.",
+     "tracker.entryName": "Entry name",
+     "tracker.addMealForDay": "➕ Add meal for this day",
+
+     // Ingredients
+     "ing.servingUnits": "📏 Serving Units",
+     "ing.servingUnitsDesc": "Define custom units like \"slice\", \"piece\", etc. with their weight in grams.",
+     "ing.addUnit": "+ Add Unit",
+
+     // Language selector
+     "lang.label": "🌐",
+   },
+
+   sv: {
     // Navigation
     "nav.home": "Hem",
     "nav.bmiBmr": "BMI & BMR",
@@ -540,67 +577,104 @@ const translations = {
     "tracker.noWorkouts": "Inga träningspass loggade för denna dag.",
     "tracker.last7Days": "📆 Senaste 7 dagarna",
 
-    // Workout page
-    "workout.title": "Träningsspårare",
-    "workout.username": "Användarnamn",
-    "workout.selectUser": "-- Välj användare --",
-    "workout.loadUser": "Ladda användardata",
-    "workout.logExercise": "Logga övning",
-    "workout.muscleGroup": "Muskelgrupp",
-    "workout.selectMuscle": "-- Välj --",
-    "workout.chest": "Bröst",
-    "workout.back": "Rygg",
-    "workout.shoulders": "Axlar",
-    "workout.biceps": "Biceps",
-    "workout.triceps": "Triceps",
-    "workout.legs": "Ben",
-    "workout.glutes": "Skinkor",
-    "workout.abs": "Mage",
-    "workout.forearms": "Underarmar",
-    "workout.calves": "Vader",
-    "workout.exercise": "Övning",
-    "workout.selectMuscleFirst": "-- Välj muskelgrupp först --",
-    "workout.weight": "Vikt (kg)",
-    "workout.weightPlaceholder": "t.ex. 60",
-    "workout.sets": "Set",
-    "workout.setsPlaceholder": "t.ex. 4",
-    "workout.reps": "Repetitioner",
-    "workout.repsPlaceholder": "t.ex. 10",
-    "workout.date": "Datum",
-    "workout.dateToday": "Idag",
-    "workout.dateChoose": "Välj datum",
-    "workout.saveExercise": "Spara övning",
-    "workout.history": "Träningshistorik",
-    "workout.filterMuscle": "Filtrera efter muskelgrupp",
-    "workout.all": "Alla",
-    "workout.plans": "📋 Träningsplaner",
-    "workout.plansDesc": "Skapa anpassade träningsplaner, spara dagens träning som en plan, eller starta en session från en sparad plan.",
-    "workout.myPlans": "Mina planer",
-    "workout.createPlan": "➕ Skapa plan",
-    "workout.saveToday": "📅 Spara idag",
-    "workout.noPlans": "Inga träningsplaner skapade ännu.",
-    "workout.planName": "Plannamn",
-    "workout.planNamePlaceholder": "t.ex. Pressdag, Bendag, Överkropp...",
-    "workout.addExercisePlan": "Lägg till övning i plan",
-    "workout.planSets": "Set",
-    "workout.planReps": "Repetitioner",
-    "workout.planWeight": "Vikt (kg)",
-    "workout.planWeightOptional": "(valfritt)",
-    "workout.planWeightPlaceholder": "Fyll i senare",
-    "workout.addExerciseBtn": "➕ Lägg till övning",
-    "workout.planExercises": "Planens övningar",
-    "workout.emptyPlan": "Inga övningar tillagda ännu. Börja bygga din plan ovan.",
-    "workout.savePlan": "💾 Spara plan",
-    "workout.saveTodayBtn": "💾 Spara dagens träning som plan",
-    "workout.activeSession": "🏋️ Aktiv träningssession",
-    "workout.finishSession": "✅ Avsluta & logga träning",
-    "workout.cancelSession": "✕ Avbryt session",
+     // Workout page
+     "workout.title": "Träningsspårare",
+     "workout.username": "Användarnamn",
+     "workout.selectUser": "-- Välj användare --",
+     "workout.loadUser": "Ladda användardata",
+     "workout.logExercise": "Logga övning",
+     "workout.muscleGroup": "Muskelgrupp",
+     "workout.selectMuscle": "-- Välj --",
+     "workout.chest": "Bröst",
+     "workout.back": "Rygg",
+     "workout.shoulders": "Axlar",
+     "workout.biceps": "Biceps",
+     "workout.triceps": "Triceps",
+     "workout.legs": "Ben",
+     "workout.glutes": "Skinkor",
+     "workout.abs": "Mage",
+     "workout.forearms": "Underarmar",
+     "workout.calves": "Vader",
+     "workout.exercise": "Övning",
+     "workout.selectMuscleFirst": "-- Välj muskelgrupp först --",
+     "workout.weight": "Vikt (kg)",
+     "workout.weightPlaceholder": "t.ex. 60",
+     "workout.sets": "Set",
+     "workout.setsPlaceholder": "t.ex. 4",
+     "workout.reps": "Repetitioner",
+     "workout.repsPlaceholder": "t.ex. 10",
+     "workout.date": "Datum",
+     "workout.dateToday": "Idag",
+     "workout.dateChoose": "Välj datum",
+     "workout.saveExercise": "Spara övning",
+     "workout.history": "Träningshistorik",
+     "workout.filterMuscle": "Filtrera efter muskelgrupp",
+     "workout.all": "Alla",
+     "workout.plans": "📋 Träningsplaner",
+     "workout.plansDesc": "Skapa anpassade träningsplaner, spara dagens träning som en plan, eller starta en session från en sparad plan.",
+     "workout.myPlans": "Mina planer",
+     "workout.createPlan": "➕ Skapa plan",
+     "workout.saveToday": "📅 Spara idag",
+     "workout.noPlans": "Inga träningsplaner skapade ännu.",
+     "workout.planName": "Plannamn",
+     "workout.planNamePlaceholder": "t.ex. Pressdag, Bendag, Överkropp...",
+     "workout.addExercisePlan": "Lägg till övning i plan",
+     "workout.planSets": "Set",
+     "workout.planReps": "Repetitioner",
+     "workout.planWeight": "Vikt (kg)",
+     "workout.planWeightOptional": "(valfritt)",
+     "workout.planWeightPlaceholder": "Fyll i senare",
+     "workout.addExerciseBtn": "➕ Lägg till övning",
+     "workout.planExercises": "Planens övningar",
+     "workout.emptyPlan": "Inga övningar tillagda ännu. Börja bygga din plan ovan.",
+     "workout.savePlan": "💾 Spara plan",
+     "workout.saveTodayBtn": "💾 Spara dagens träning som plan",
+     "workout.activeSession": "🏋️ Aktiv träningssession",
+     "workout.finishSession": "✅ Avsluta & logga träning",
+     "workout.cancelSession": "✕ Avbryt session",
 
-    // Language selector
-    "lang.label": "🌐",
-  },
+     // APK Download section
+     "apk.title": "📱 Hämta Android-appen",
+     "apk.desc": "Ta CalorieCounter med dig på farten med vår inbyggda Android-app.",
+     "apk.downloadBtn": "⬇️ Ladda ned Android APK",
+     "apk.viewReleases": "Visa alla versioner på GitHub",
+     "apk.warning": "⚠️ Endast Android. Du kan behöva tillåta installation från okända källor.",
+     "apk.hint": "ℹ️ APK är för Android-enheter. Du kan fortfarande ladda ned den för att överföra till din telefon.",
 
-  ar: {
+     // Admin section
+     "admin.search": "🔍 Sök efter användarnamn eller e-post...",
+
+     // Meal history section
+     "meal.savedMealSearch": "📚 Hitta från måltidshistorik",
+     "meal.savedMealSearchDesc": "Sök dina sparade måltider här och ladda dem direkt in i denna vy.",
+     "meal.searchSavedMeals": "Sök sparade måltider",
+     "meal.searchMealHistory": "Sök måltidshistorik...",
+
+     // Meal form
+     "meal.grams": "gram",
+     "meal.unit": "Enhet",
+     "meal.editingMeal": "✏️ Redigerar sparad måltid",
+     "meal.editingMealDesc": "Du uppdaterar en måltid från historiken.",
+     "meal.cancelEdit": "Avbryt redigering",
+     "meal.trackerDate": "Spårningsdatum",
+     "meal.addMealAnyDay": "Logga denna måltid för en godtycklig dag. Den sparas i din dagliga intags-spårare. Kräver inloggning.",
+
+     // Daily Tracker
+     "tracker.quickAdd": "⚡ Snabb läggning av kalorier",
+     "tracker.quickAddDesc": "Logga kalorier direkt för den valda dagen utan att ange ingredienser.",
+     "tracker.entryName": "Namn på inmatning",
+     "tracker.addMealForDay": "➕ Lägg till måltid för denna dag",
+
+     // Ingredients
+     "ing.servingUnits": "📏 Serveringsenheter",
+     "ing.servingUnitsDesc": "Definiera anpassade enheter som \"skiva\", \"bit\", etc. med deras vikt i gram.",
+     "ing.addUnit": "+ Lägg till enhet",
+
+     // Language selector
+     "lang.label": "🌐",
+   },
+
+   ar: {
     // Navigation
     "nav.home": "الرئيسية",
     "nav.bmiBmr": "BMI & BMR",
@@ -892,12 +966,49 @@ const translations = {
     "workout.saveTodayBtn": "💾 حفظ تمرين اليوم كخطة",
     "workout.activeSession": "🏋️ جلسة تمرين نشطة",
     "workout.finishSession": "✅ إنهاء وتسجيل التمرين",
-    "workout.cancelSession": "✕ إلغاء الجلسة",
+     "workout.cancelSession": "✕ إلغاء الجلسة",
 
-    // Language selector
-    "lang.label": "🌐",
-  }
-};
+     // APK Download section
+     "apk.title": "📱 احصل على تطبيق Android",
+     "apk.desc": "خذ CalorieCounter معك أينما تذهب مع تطبيقنا الأصلي على Android.",
+     "apk.downloadBtn": "⬇️ تحميل Android APK",
+     "apk.viewReleases": "عرض جميع الإصدارات على GitHub",
+     "apk.warning": "⚠️ Android فقط. قد تحتاج إلى السماح بالتثبيت من مصادر غير معروفة.",
+     "apk.hint": "ℹ️ APK مخصص لأجهزة Android. يمكنك تحميله وتحويله إلى هاتفك.",
+
+     // Admin section
+     "admin.search": "🔍 ابحث بالاسم الشخصي أو البريد الإلكتروني...",
+
+     // Meal history section
+     "meal.savedMealSearch": "📚 ابحث في سجل الوجبات",
+     "meal.savedMealSearchDesc": "ابحث عن وجباتك المحفوظة هنا وحملها مباشرة في هذا العرض.",
+     "meal.searchSavedMeals": "ابحث عن وجبات محفوظة",
+     "meal.searchMealHistory": "ابحث في سجل الوجبات...",
+
+     // Meal form
+     "meal.grams": "جرام",
+     "meal.unit": "الوحدة",
+     "meal.editingMeal": "✏️ تعديل وجبة محفوظة",
+     "meal.editingMealDesc": "أنت تحدث وجبة من السجل.",
+     "meal.cancelEdit": "إلغاء التعديل",
+     "meal.trackerDate": "تاريخ المتابعة",
+     "meal.addMealAnyDay": "سجل هذه الوجبة لأي يوم. ستحفظ في متتبع استهلاكك اليومي. يتطلب تسجيل الدخول.",
+
+     // Daily Tracker
+     "tracker.quickAdd": "⚡ إضافة سريعة للسعرات",
+     "tracker.quickAddDesc": "سجل السعرات مباشرة لليوم المختار دون تحديد المكونات.",
+     "tracker.entryName": "اسم الإدخال",
+     "tracker.addMealForDay": "➕ إضافة وجبة لهذا اليوم",
+
+     // Ingredients
+     "ing.servingUnits": "📏 وحدات التقديم",
+     "ing.servingUnitsDesc": "حدد وحدات مخصصة مثل \"شريحة\", \"قطعة\", إلخ مع وزنها بالجرام.",
+     "ing.addUnit": "+ إضافة وحدة",
+
+     // Language selector
+     "lang.label": "🌐",
+   }
+ };
 
 /**
  * Get the current language from localStorage, default to 'en'

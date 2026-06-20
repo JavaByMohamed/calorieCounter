@@ -110,15 +110,61 @@ const dayWorkouts = document.getElementById("dayWorkouts");
 const updateGoalsBtn = document.getElementById("updateGoalsBtn");
 const userStatsSection = document.getElementById("userStatsSection");
 const userStatsContent = document.getElementById("userStatsContent");
+const addMealViewBtn = document.getElementById("addMealViewBtn");
+const quickTrackerEntryForm = document.getElementById("quickTrackerEntryForm");
+const weeklyBmrSummary = document.getElementById("weeklyBmrSummary");
+
+function formatDateInputValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 function getTodayStr() {
-  return new Date().toISOString().substring(0, 10);
+  return formatDateInputValue(new Date());
 }
 
 function shiftDate(dateStr, days) {
-  const d = new Date(dateStr);
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const d = new Date(year, month - 1, day);
   d.setDate(d.getDate() + days);
-  return d.toISOString().substring(0, 10);
+  return formatDateInputValue(d);
+}
+
+function parseDateInputValue(dateStr) {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function getWeekStartMonday(dateStr) {
+  const d = parseDateInputValue(dateStr);
+  const diffToMonday = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - diffToMonday);
+  return formatDateInputValue(d);
+}
+
+function getWeekRangeFromDate(dateStr) {
+  const start = getWeekStartMonday(dateStr);
+  const end = shiftDate(start, 6);
+  return { start, end };
+}
+
+function getMealsForUserAndDateRange(allMeals, username, startDate, endDate) {
+  const normalizedUsername = (username || "").toLowerCase();
+  return allMeals.filter((meal) => {
+    const mealUser = (meal.username || "").toLowerCase();
+    const mealDate = meal.date ? meal.date.substring(0, 10) : "";
+    return meal.addedToTracker && mealUser === normalizedUsername && mealDate >= startDate && mealDate <= endDate;
+  });
+}
+
+function buildLocalDateTimeString(dateStr) {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
+  return `${dateStr}T${hours}:${minutes}:${seconds}`;
 }
 
 // ==================== DONUT CHART (pure canvas) ====================
@@ -192,6 +238,7 @@ function renderMacroProgress(goals, consumed) {
   const caloriesMin = goals.caloriesMin || 0;
   const caloriesMax = goals.caloriesMax || goals.calories || 0;
   const calEaten = consumed.calories || 0;
+  const hasCalorieRange = caloriesMin > 0 && caloriesMax > 0;
 
   const macros = [
     { label: "Protein", key: "protein", unit: "g", color: "#3498db" },
@@ -263,6 +310,48 @@ function renderMacroProgress(goals, consumed) {
   macros.forEach((m) => {
     const goal = goals[m.key] || 0;
     const eaten = consumed[m.key] || 0;
+
+    if (hasCalorieRange && goal > 0) {
+      // Scale macro range by calorie range ratio (BMR/TDEE)
+      const rangeMax = goal;
+      const rangeMin = (goal * (caloriesMin / caloriesMax));
+      const pct = Math.min(100, (eaten / rangeMax) * 100);
+      const minPct = (rangeMin / rangeMax) * 100;
+      const belowMin = eaten < rangeMin;
+      const overMax = eaten > rangeMax;
+      const barColor = overMax ? '#e74c3c' : m.color;
+
+      let statusText;
+      if (overMax) {
+        statusText = `⚠️ Over range by ${(eaten - rangeMax).toFixed(1)} ${m.unit}`;
+      } else if (belowMin) {
+        statusText = `⚠️ Below range — add ${(rangeMin - eaten).toFixed(1)} ${m.unit}`;
+      } else {
+        statusText = `✅ In range — ${(rangeMax - eaten).toFixed(1)} ${m.unit} left until max`;
+      }
+
+      html += `
+        <div class="macro-row">
+          <div class="macro-label">
+            <strong>${m.label}</strong>
+            <span class="macro-numbers">${eaten.toFixed(1)} ${m.unit}</span>
+          </div>
+          <div class="macro-bar-bg" style="position:relative;">
+            <div class="macro-bar-fill" style="width:${pct}%; background:${barColor};"></div>
+            <div class="calorie-range-marker" style="position:absolute; left:${minPct}%; top:0; bottom:0; width:2px; background:#333; opacity:0.5;" title="Min range (${rangeMin.toFixed(1)} ${m.unit})"></div>
+          </div>
+          <div class="macro-range-labels" style="display:flex; justify-content:space-between; font-size:11px; color:#888; margin-top:2px;">
+            <span>Min: ${rangeMin.toFixed(1)} ${m.unit}</span>
+            <span>Max: ${rangeMax.toFixed(1)} ${m.unit}</span>
+          </div>
+          <div class="macro-remaining ${overMax ? 'over-text' : ''}" style="margin-top:2px;">
+            ${statusText}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     const remaining = Math.max(0, goal - eaten);
     const pct = goal > 0 ? Math.min(100, (eaten / goal) * 100) : 0;
     const over = eaten > goal && goal > 0;
@@ -294,9 +383,9 @@ async function saveMealHistory(history) {
 }
 
 // ==================== DAY MEALS ====================
-function renderDayMeals(meals) {
+function renderDayMeals(meals, dateStr) {
   if (meals.length === 0) {
-    dayMeals.innerHTML = '<p>No meals logged for this day. <a href="meal.html">Add a meal →</a></p>';
+    dayMeals.innerHTML = `<p>No meals logged for this day. <a href="meal.html?date=${encodeURIComponent(dateStr)}">Add a meal →</a></p>`;
     return;
   }
 
@@ -305,26 +394,32 @@ function renderDayMeals(meals) {
     const time = new Date(meal.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const servingsEaten = meal.servingsEaten || 1;
     const totalServings = meal.servings || 1;
+    const isQuickEntry = meal.isQuickEntry || !Array.isArray(meal.items) || meal.items.length === 0;
     html += `
       <div class="saved-meal-card">
         <div class="meal-card-header">
           <h4>${meal.name}</h4>
           <span class="meal-date">🕐 ${time}</span>
-          ${totalServings > 1 ? `<span class="serving-badge">🍽️ ${servingsEaten} of ${totalServings} portions</span>` : ''}
+          ${isQuickEntry ? '<span class="serving-badge">⚡ Quick entry</span>' : ''}
+          ${!isQuickEntry && totalServings > 1 ? `<span class="serving-badge">🍽️ ${servingsEaten} of ${totalServings} portions</span>` : ''}
           <div class="meal-card-actions">
             <button class="edit-tracker-meal-btn" data-id="${meal.id}" title="Change portions eaten">✏️ Edit</button>
-            <button class="reuse-meal-btn" data-id="${meal.id}" title="Reuse this meal">♻️ Reuse</button>
+            ${isQuickEntry ? '' : `<button class="reuse-meal-btn" data-id="${meal.id}" title="Reuse this meal">♻️ Reuse</button>`}
             <button class="delete-btn delete-tracker-meal-btn" data-id="${meal.id}" title="Remove from tracker">🗑️ Delete</button>
           </div>
         </div>
-        <table>
-          <thead><tr><th>Ingredient</th><th>Amount (g)</th><th>Calories</th><th>Protein</th><th>Fat</th><th>Carbs</th><th>Fiber</th></tr></thead>
-          <tbody>
-    `;
-    meal.items.forEach((item) => {
-      html += `<tr><td>${item.name}</td><td>${item.amount.toFixed(1)}</td><td>${item.calories.toFixed(1)}</td><td>${item.protein.toFixed(1)}</td><td>${item.fat.toFixed(1)}</td><td>${item.carbs.toFixed(1)}</td><td>${(item.fiber || 0).toFixed(1)}</td></tr>`;
-    });
-    html += `</tbody></table>
+        ${isQuickEntry ? `
+          <div class="quick-entry-card">
+            <p><strong>Logged directly:</strong> ${meal.totals.calories.toFixed(1)} cal | ${meal.totals.protein.toFixed(1)}g protein | ${meal.totals.fat.toFixed(1)}g fat | ${meal.totals.carbs.toFixed(1)}g carbs | ${(meal.totals.fiber || 0).toFixed(1)}g fiber</p>
+          </div>
+        ` : `
+          <table>
+            <thead><tr><th>Ingredient</th><th>Amount (g)</th><th>Calories</th><th>Protein</th><th>Fat</th><th>Carbs</th><th>Fiber</th></tr></thead>
+            <tbody>
+              ${meal.items.map((item) => `<tr><td>${item.name}</td><td>${item.amount.toFixed(1)}</td><td>${item.calories.toFixed(1)}</td><td>${item.protein.toFixed(1)}</td><td>${item.fat.toFixed(1)}</td><td>${item.carbs.toFixed(1)}</td><td>${(item.fiber || 0).toFixed(1)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        `}
         <p class="meal-totals">
           <strong>Logged:</strong> ${meal.totals.calories.toFixed(1)} cal |
           ${meal.totals.protein.toFixed(1)}g protein |
@@ -341,7 +436,7 @@ function renderDayMeals(meals) {
   dayMeals.querySelectorAll(".delete-tracker-meal-btn").forEach((btn) => {
     btn.addEventListener("click", async function () {
       const id = parseInt(this.getAttribute("data-id"));
-      if (confirm("Remove this meal from today's tracker?")) {
+      if (confirm(`Remove this entry from ${dateStr}?`)) {
         let allHistory = await getMealHistory();
         allHistory = allHistory.filter((m) => m.id !== id);
         await saveMealHistory(allHistory);
@@ -356,7 +451,49 @@ function renderDayMeals(meals) {
       const id = parseInt(this.getAttribute("data-id"));
       let allHistory = await getMealHistory();
       const meal = allHistory.find((m) => m.id === id);
-      if (!meal || !meal.perServing) {
+      if (!meal) {
+        return;
+      }
+
+      if (meal.isQuickEntry) {
+        const updatedName = prompt("Edit entry name:", meal.name || "Quick entry");
+        if (updatedName === null) return;
+
+        const calories = prompt("Calories (kcal):", meal.totals?.calories ?? 0);
+        if (calories === null) return;
+        const protein = prompt("Protein (g):", meal.totals?.protein ?? 0);
+        if (protein === null) return;
+        const fat = prompt("Fat (g):", meal.totals?.fat ?? 0);
+        if (fat === null) return;
+        const carbs = prompt("Carbs (g):", meal.totals?.carbs ?? 0);
+        if (carbs === null) return;
+        const fiber = prompt("Fiber (g):", meal.totals?.fiber ?? 0);
+        if (fiber === null) return;
+
+        const totals = {
+          calories: +(parseFloat(calories) || 0).toFixed(1),
+          protein: +(parseFloat(protein) || 0).toFixed(1),
+          fat: +(parseFloat(fat) || 0).toFixed(1),
+          carbs: +(parseFloat(carbs) || 0).toFixed(1),
+          fiber: +(parseFloat(fiber) || 0).toFixed(1),
+        };
+
+        if (totals.calories < 0 || totals.protein < 0 || totals.fat < 0 || totals.carbs < 0 || totals.fiber < 0) {
+          alert("Please enter valid positive values.");
+          return;
+        }
+
+        meal.name = updatedName.trim() || "Quick entry";
+        meal.totals = totals;
+        meal.perServing = { ...totals };
+        meal.items = [];
+
+        await saveMealHistory(allHistory);
+        refreshTracker();
+        return;
+      }
+
+      if (!meal.perServing) {
         alert("Cannot edit this meal — no per-serving data available.");
         return;
       }
@@ -415,9 +552,10 @@ function renderDayMeals(meals) {
       const reuseData = {
         ...meal,
         _requestedPortions: portionsToLog,
+        _targetDate: trackerDate.value || getTodayStr(),
       };
       sessionStorage.setItem("reuseMeal", JSON.stringify(reuseData));
-      window.location.href = "meal.html";
+      window.location.href = `meal.html?date=${encodeURIComponent(trackerDate.value || getTodayStr())}`;
     });
   });
 }
@@ -501,12 +639,58 @@ function renderUserStats(user) {
 }
 
 // ==================== WEEK SUMMARY ====================
+function renderWeeklyBmrSummary(user, username, currentDate, allMeals) {
+  if (!weeklyBmrSummary) return;
+
+  const { start, end } = getWeekRangeFromDate(currentDate);
+  const weekMeals = getMealsForUserAndDateRange(allMeals, username, start, end);
+  const weekTotals = computeDayTotals(weekMeals);
+
+  const bmrPerDay = Number(user?.bmr) || Number(user?.goals?.caloriesMin) || 0;
+  const weekTarget = bmrPerDay > 0 ? bmrPerDay * 7 : 0;
+  const consumed = weekTotals.calories || 0;
+
+  const weekStartLabel = parseDateInputValue(start).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const weekEndLabel = parseDateInputValue(end).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+  if (weekTarget <= 0) {
+    weeklyBmrSummary.innerHTML = `
+      <div class="weekly-goal-card">
+        <div class="weekly-goal-header">Week window: ${weekStartLabel} - ${weekEndLabel}</div>
+        <div class="weekly-goal-text">⚠️ Calculate <a href="bmi-bmr.html">BMI & BMR</a> to enable full-week BMR tracking.</div>
+      </div>
+    `;
+    return;
+  }
+
+  const pct = Math.min(100, (consumed / weekTarget) * 100);
+  const remaining = weekTarget - consumed;
+  const isOver = remaining < 0;
+  const statusText = isOver
+    ? `⚠️ You exceeded your weekly BMR target by ${Math.abs(remaining).toFixed(0)} kcal.`
+    : `✅ You have ${remaining.toFixed(0)} kcal left for this week.`;
+
+  weeklyBmrSummary.innerHTML = `
+    <div class="weekly-goal-card">
+      <div class="weekly-goal-header">Week window: ${weekStartLabel} - ${weekEndLabel} (Mon 00:00 to Sun 23:59)</div>
+      <div class="weekly-goal-values">
+        <strong>${consumed.toFixed(0)} kcal</strong> eaten / <strong>${weekTarget.toFixed(0)} kcal</strong> BMR target
+      </div>
+      <div class="weekly-goal-bar-bg">
+        <div class="weekly-goal-bar-fill ${isOver ? "over" : ""}" style="width:${pct}%;"></div>
+      </div>
+      <div class="weekly-goal-text ${isOver ? "over-text" : ""}">${statusText}</div>
+    </div>
+  `;
+}
+
 function renderWeekSummaryAsync(username, currentDate, allMeals, allWorkouts) {
   const container = document.getElementById("weekSummary");
+  const { start } = getWeekRangeFromDate(currentDate);
   let html = '<div class="week-grid">';
 
-  for (let i = 6; i >= 0; i--) {
-    const dateStr = shiftDate(currentDate, -i);
+  for (let i = 0; i < 7; i++) {
+    const dateStr = shiftDate(start, i);
     const meals = getMealsForUserAndDate(allMeals, username, dateStr);
     const totals = computeDayTotals(meals);
     const workouts = getWorkoutsForDate(allWorkouts, dateStr);
@@ -588,10 +772,11 @@ async function refreshTracker() {
   renderMacroProgress(goals, consumed);
 
   // Day meals & workouts
-  renderDayMeals(dayMealsData);
+  renderDayMeals(dayMealsData, dateStr);
   renderDayWorkouts(dayWorkoutsData);
 
-  // Week summary (needs all meals for the week)
+  // Week summary (calendar week, Monday 00:00 to Sunday 23:59)
+  renderWeeklyBmrSummary(user, username, dateStr, allMeals);
   renderWeekSummaryAsync(username, dateStr, allMeals, allWorkouts);
 }
 
@@ -616,6 +801,78 @@ document.getElementById("nextDayBtn").addEventListener("click", () => {
     refreshTracker();
   }
 });
+
+if (addMealViewBtn) {
+  addMealViewBtn.addEventListener("click", () => {
+    const selectedDate = trackerDate.value || getTodayStr();
+    sessionStorage.setItem("trackerTargetDate", selectedDate);
+    window.location.href = `meal.html?date=${encodeURIComponent(selectedDate)}`;
+  });
+}
+
+if (quickTrackerEntryForm) {
+  quickTrackerEntryForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const username = getActiveUsername();
+    if (!username) {
+      alert("You must be logged in to add entries to the tracker.");
+      return;
+    }
+
+    const selectedDate = trackerDate.value || getTodayStr();
+    const entryName = document.getElementById("quickEntryName").value.trim();
+    const calories = parseFloat(document.getElementById("quickEntryCalories").value);
+    const protein = parseFloat(document.getElementById("quickEntryProtein").value) || 0;
+    const fat = parseFloat(document.getElementById("quickEntryFat").value) || 0;
+    const carbs = parseFloat(document.getElementById("quickEntryCarbs").value) || 0;
+    const fiber = parseFloat(document.getElementById("quickEntryFiber").value) || 0;
+
+    if (!entryName || Number.isNaN(calories) || calories < 0) {
+      alert("Please enter a valid name and calorie value.");
+      return;
+    }
+
+    if ([protein, fat, carbs, fiber].some((value) => value < 0)) {
+      alert("Macros must be 0 or higher.");
+      return;
+    }
+
+    const totals = {
+      calories: +calories.toFixed(1),
+      protein: +protein.toFixed(1),
+      fat: +fat.toFixed(1),
+      carbs: +carbs.toFixed(1),
+      fiber: +fiber.toFixed(1),
+    };
+
+    const entry = {
+      id: Date.now(),
+      username,
+      name: entryName,
+      servings: 1,
+      servingsEaten: 1,
+      date: buildLocalDateTimeString(selectedDate),
+      items: [],
+      totals,
+      perServing: { ...totals },
+      addedToTracker: true,
+      isQuickEntry: true,
+    };
+
+    const allHistory = await getMealHistory();
+    allHistory.unshift(entry);
+    await saveMealHistory(allHistory);
+
+    quickTrackerEntryForm.reset();
+    document.getElementById("quickEntryProtein").value = 0;
+    document.getElementById("quickEntryFat").value = 0;
+    document.getElementById("quickEntryCarbs").value = 0;
+    document.getElementById("quickEntryFiber").value = 0;
+    alert(`Quick entry added to ${selectedDate}.`);
+    refreshTracker();
+  });
+}
 
 updateGoalsBtn.addEventListener("click", async () => {
   const username = getActiveUsername();
