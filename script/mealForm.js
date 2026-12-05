@@ -1,6 +1,7 @@
 import { mockNutritionDB, syncFromCloud, addIngredient } from './mockDatabase.js';
 import { searchSwedishFood, getFoodNutrition, searchSwedishStoreProducts } from './swedishFoodAPI.js';
 import { searchFatSecretFood, getFatSecretFoodDetails, isFatSecretConfigured } from './fatSecretAPI.js';
+import { attachBarcodeButtons } from './barcodeScanner.js';
 
 // Example usage
 console.log(mockNutritionDB);
@@ -575,6 +576,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   populateIngredientDropdown();
   initAPISearch();
   initInlineIngredientForm();
+  attachBarcodeButtons((product) => {
+    // Product is already in the database (saved by the scanner if new)
+    const ingredientInput = document.getElementById("ingredient");
+    if (ingredientInput) ingredientInput.value = product.name;
+    const amountInput = document.getElementById("amount");
+    if (amountInput) {
+      amountInput.value = 100;
+      amountInput.focus();
+    }
+    updateAmountUnitSelector(product.name);
+    renderIngredientList("", false);
+  });
   await initSavedMealSearch();
   loadMealFromSession();
 
