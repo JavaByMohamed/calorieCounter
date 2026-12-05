@@ -85,7 +85,7 @@ export function saveMockNutritionDB() {
 }
 
 // Function to add a new ingredient to the database
-export function addIngredient(name, calories, protein, fat, carbs, fiber = 0, servingUnits = null) {
+export function addIngredient(name, calories, protein, fat, carbs, fiber = 0, servingUnits = null, barcode = null) {
   const key = name.toLowerCase();
   const existing = mockNutritionDB[key];
   mockNutritionDB[key] = {
@@ -101,6 +101,8 @@ export function addIngredient(name, calories, protein, fat, carbs, fiber = 0, se
   } else if (existing && existing.servingUnits) {
     mockNutritionDB[key].servingUnits = existing.servingUnits;
   }
+  const code = barcode || (existing && existing.barcode);
+  if (code) mockNutritionDB[key].barcode = String(code);
   saveMockNutritionDB();
 }
 

@@ -1,4 +1,5 @@
 import { mockNutritionDB, addIngredient, saveMockNutritionDB, syncFromCloud } from './mockDatabase.js';
+import { attachBarcodeButtons } from './barcodeScanner.js';
 
 // === State ===
 let currentSort = { key: 'name', direction: 'asc' };
@@ -140,6 +141,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   await syncFromCloud();
   renderIngredientTable();
+  attachBarcodeButtons((product) => {
+    // Already saved by the scanner; show it in the list
+    const search = document.getElementById('ingredientSearch');
+    search.value = product.name;
+    searchQuery = product.name;
+    renderIngredientTable();
+    document.getElementById('ingredientTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    alert(product.isNew ? `"${product.name}" was added to your ingredient database.` : `"${product.name}" is already in your database.`);
+  });
 
   // --- Add Ingredient Form ---
   const addForm = document.getElementById('addIngredientForm');
